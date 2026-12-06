@@ -1,0 +1,90 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Ledgerline research tools",
+  "description": "Company lookups and paid market briefs. Tools signed off on Concordium with Undersigned.",
+  "url": "https://raw.githubusercontent.com/Gabii-awe/undersigned/main/cards/ledgerline-research-tools-f0c1a6f5d424.json",
+  "version": "1.0.0",
+  "services": [
+    {
+      "name": "MCP",
+      "endpoint": "http://localhost:4021/mcp",
+      "version": "2025-06-18"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "lookup_company",
+      "name": "lookup_company",
+      "description": "MCP tool, definition sha256 09cd8e9056690c28453f8817b8db7613faffb351120efb605901c5e9de008de9",
+      "tags": [
+        "mcp-tool"
+      ]
+    },
+    {
+      "id": "market_brief",
+      "name": "market_brief",
+      "description": "MCP tool, definition sha256 b66c849dd69214c60c5b8bf28559f0f58bbd1d1e7cdbe85a77d18a34ca61312a",
+      "tags": [
+        "mcp-tool"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9Up4XMroUsbk6ZrPJu",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7"
+          },
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash."
+        }
+      },
+      {
+        "uri": "urn:undersigned:mcp-tools:v1",
+        "description": "SHA-256 of every MCP tool definition this owner signed off on. Root is pinned on chain in CIS-8004 metadata key 'undersigned.tools'.",
+        "required": true,
+        "params": {
+          "manifest": {
+            "version": 1,
+            "root": "f0c1a6f5d424debde4db058d2886425bd10d8182aa032285ec33c46d9c578e09",
+            "tools": [
+              {
+                "name": "lookup_company",
+                "sha256": "09cd8e9056690c28453f8817b8db7613faffb351120efb605901c5e9de008de9"
+              },
+              {
+                "name": "market_brief",
+                "sha256": "b66c849dd69214c60c5b8bf28559f0f58bbd1d1e7cdbe85a77d18a34ca61312a"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "registrations": [
+    {
+      "agentId": 1841,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
