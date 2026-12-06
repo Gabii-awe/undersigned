@@ -95,6 +95,8 @@ export function startDashboard(o: DashboardOptions) {
       json(res, 500, { error: String(e?.message ?? e) });
     }
   });
+  // A busy port must never take the proxy down with it: the dashboard is optional, the checks are not.
+  server.on("error", (e: any) => console.error(`[undersigned] dashboard not started on ${o.port}: ${e?.code ?? e?.message ?? e}`));
   server.listen(o.port, "127.0.0.1", () => console.error(`[undersigned] dashboard on http://127.0.0.1:${o.port}`));
   return server;
 }
