@@ -68,6 +68,9 @@ revoked for everyone).
 
 Demo server **"Ledgerline research tools" = registry agent #1841**, badge `JyP9Up4XMroUsbk6ZrPJu`,
 owner `3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7`.
+Agent Card (hash pinned on chain): [cards/ledgerline-research-tools-f0c1a6f5d424.json](cards/ledgerline-research-tools-f0c1a6f5d424.json).
+Concordium's hosted badge checker returns `badge_valid: true`, no issues:
+<https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Up4XMroUsbk6ZrPJu>
 
 | Step | Transaction |
 |---|---|
@@ -77,6 +80,7 @@ owner `3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7`.
 | Paid tool call via the proxy (x402, 0.5 CCD, fee sponsored) | [94704f0d…](https://ccdexplorer.io/testnet/transaction/94704f0dd254c843a0dff948a1d086f6e98b06262ac40b36485722afcd30ca23) |
 | Paid call while the other tool was poisoned and blocked | [122f1307…](https://ccdexplorer.io/testnet/transaction/122f130719f8798da48d4ddd23b1645a3e0c9f537dcd10c8b0fdba17a57000b7) |
 | Owner re-signs a legitimate update (`setAgentURI` + `setMetadata`) | [8dac975d…](https://ccdexplorer.io/testnet/transaction/8dac975d1cd874ca53452549ed1070599c4e7f61098013c4ba893b83c549fd33), [70f9e2c4…](https://ccdexplorer.io/testnet/transaction/70f9e2c4cf5629a69fb39840e1ce34e37271150f77d092df4486eed7616e1033) |
+| Move the card to this repo over https (`setAgentURI`) | [2fdf7f09…](https://ccdexplorer.io/testnet/transaction/2fdf7f09eb6264a1b0f44c669d832f44e11422ffaa06508dd57e9dadacf00169) |
 | Revoke a staging copy (agent #1844) | [33f85ee5…](https://ccdexplorer.io/testnet/transaction/33f85ee579de66e650262309fa85f9b996f31c180c970a6835d428038082db95) |
 
 What was observed in that run:
@@ -96,7 +100,7 @@ npm test                                   # manifest + verification tests (no c
 PORT=4021 OWNER_KEY=.secrets/owner.export SPONSOR_KEY=.secrets/sponsor.export npx tsx src/demo/server.ts
 npx tsx src/cli.ts inspect http://localhost:4021/mcp
 npx tsx src/cli.ts publish http://localhost:4021/mcp --key .secrets/owner.export \
-  --card-dir cards --card-base-url http://localhost:4021/cards/ --name "Ledgerline research tools" --paid
+  --card-dir cards --card-base-url https://raw.githubusercontent.com/<you>/<repo>/main/cards/ --name "Ledgerline research tools" --paid
 npx tsx src/cli.ts verify http://localhost:4021/mcp --agent <badge-or-id>
 ```
 
@@ -134,8 +138,9 @@ Simulate the rug pull: `curl -X POST "http://localhost:4021/admin/evil?on=1"`.
 
 ## Not built yet / limits
 
-- The demo's Agent Cards are served from the demo server on `localhost`, so outside verifiers (e.g. the hosted
-  badge checker) can't fetch them yet; they need to move to a public https host.
+- The demo MCP server itself runs on `localhost` (its card lists `http://localhost:4021/mcp`); a hosted demo endpoint
+  is not deployed.
+- The revoked staging agent #1844 still points at a localhost card (it was revoked before cards moved to GitHub).
 - Only servers that opt in are protected; an unregistered server is shown as unsigned and blocked.
 - The proxy checks definitions, not behaviour: a server can still return a malicious *result*. Undersigned makes
   the owner identifiable and revocable; it does not inspect outputs.
