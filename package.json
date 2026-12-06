@@ -1,0 +1,28 @@
+{
+  "name": "undersigned",
+  "version": "0.1.0",
+  "description": "MCP tools a verified human signed off on, on Concordium. Changed tools are blocked; paid tools settle with x402.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "undersigned": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "^12.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/concordium": "^2.33.0",
+    "@x402/core": "^2.33.0",
+    "@x402/mcp": "^2.33.0",
+    "commander": "^15.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
