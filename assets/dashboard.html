@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Undersigned</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #14181f; --muted: #5d6675; --faint: #8a93a3; --line: #e3e6eb;
+    --ok: #0f7b4f; --ok-bg: #e6f4ec; --bad: #b42318; --bad-bg: #fdecea; --warn: #9a5b00; --warn-bg: #fff4e0;
+    --accent: #2b59c3; --accent-bg: #eaf0fb; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --panel: #171b21; --ink: #e8ebf0; --muted: #a2aab7; --faint: #7a8392; --line: #2a3039;
+      --ok: #4cc38a; --ok-bg: #12261c; --bad: #ff7a6e; --bad-bg: #2c1513; --warn: #f0b35a; --warn-bg: #2b2113;
+      --accent: #7aa2ff; --accent-bg: #18213a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 20px; margin: 0; letter-spacing: -0.3px; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); } .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); } .pill.info { color: var(--accent); background: var(--accent-bg); }
+  .pill.neutral { color: var(--muted); background: var(--line); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .banner { border-radius: var(--radius); padding: 20px 22px; display: flex; gap: 16px; align-items: center; margin-bottom: 20px; border: 1px solid var(--line); }
+  .banner.ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .banner.bad { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+  .banner .icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 22px; color: #fff; }
+  .banner.ok .icon { background: var(--ok); } .banner.bad .icon { background: var(--bad); }
+  .banner h2 { margin: 0; font-size: 19px; letter-spacing: -0.2px; }
+  .banner p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .panel + .panel { margin-top: 20px; }
+  .panel h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tool { border-top: 1px solid var(--line); padding: 14px 0; }
+  .tool:first-of-type { border-top: 0; padding-top: 4px; }
+  .tool .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tool .name { font-family: var(--mono); font-weight: 600; font-size: 14px; }
+  .hashes { margin-top: 6px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; color: var(--faint); }
+  .hashes code { font-family: var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .hashes code.mismatch { color: var(--bad); }
+  .desc { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .diff { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line)); border-radius: 10px; overflow: hidden; }
+  .diff .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--bad); padding: 8px 12px; background: var(--bad-bg); }
+  .diff .body { padding: 10px 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .diff del { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); text-decoration: line-through; }
+  .diff ins { background: color-mix(in srgb, var(--warn) 25%, transparent); color: var(--ink); text-decoration: none; font-weight: 600; border-radius: 3px; }
+  .params { padding: 0 12px 10px; font-size: 13px; }
+  .params div { font-family: var(--mono); }
+  .params .add { color: var(--bad); } .params .rm { color: var(--faint); text-decoration: line-through; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 14px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .mono { font-family: var(--mono); font-size: 13px; }
+  .checks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; font-size: 14px; }
+  .checks li { display: flex; gap: 8px; align-items: baseline; }
+  .checks .y { color: var(--ok); font-weight: 700; } .checks .n { color: var(--bad); font-weight: 700; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: 13px; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .toggle:first-of-type { border-top: 0; padding-top: 0; }
+  .toggle b { display: block; font-size: 14px; } .toggle span { color: var(--muted); font-size: 13px; }
+  .switch { position: relative; width: 44px; height: 26px; flex: none; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .switch[aria-checked="true"] { background: var(--bad); } .switch[aria-checked="true"]::after { left: 21px; }
+  .switch.good[aria-checked="true"] { background: var(--accent); }
+  .activity { margin-top: 20px; }
+  .ev { display: grid; grid-template-columns: 74px 26px 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .ev:first-of-type { border-top: 0; }
+  .ev time { color: var(--faint); font-family: var(--mono); font-size: 12px; padding-top: 2px; }
+  .ev .ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .ev .ic.ok { background: var(--ok-bg); color: var(--ok); } .ev .ic.bad { background: var(--bad-bg); color: var(--bad); }
+  .ev .ic.pay { background: var(--accent-bg); color: var(--accent); } .ev .ic.neutral { background: var(--line); color: var(--muted); }
+  .ev .sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .ev .h { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .empty { color: var(--faint); font-size: 14px; padding: 8px 0; }
+  .err { color: var(--bad); font-size: 14px; }
+  footer { margin-top: 28px; color: var(--faint); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="currentColor" opacity=".08"/><path d="M7 22c3-8 6-10 8-6s3 5 5 0 4-6 7-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 26h20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".5"/></svg>
+      <div><h1>Undersigned</h1><p>MCP tools a verified human signed off on, checked against Concordium</p></div>
+    </div>
+    <div class="meta"><span class="dot" id="live"></span><span id="checked">connecting…</span><span class="pill info" id="net">Concordium</span></div>
+  </header>
+
+  <div id="banner" class="banner"><div class="icon">…</div><div><h2>Checking the server against the chain…</h2><p></p></div></div>
+
+  <div class="grid">
+    <section>
+      <div class="panel" id="toolsPanel"><h3>Tools <span id="rootPill"></span></h3><div id="tools"></div></div>
+    </section>
+    <aside>
+      <div class="panel"><h3>Who stands behind it</h3><div id="who"></div></div>
+      <div class="panel" id="demoPanel" hidden><h3>Demo controls</h3><div id="demo"></div></div>
+    </aside>
+  </div>
+
+  <div class="panel activity"><h3>Activity <span id="chainPill"></span></h3><div id="activity"></div></div>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+"use strict";
+// Every string from the server is untrusted (tool descriptions are written by the MCP server):
+// we only ever set textContent, and only follow http(s) links.
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "href") { if (/^https?:\/\//.test(v)) { el.href = v; el.target = "_blank"; el.rel = "noopener noreferrer"; } }
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+const short = (s, n = 8) => (s ? (s.length > 2 * n + 1 ? `${s.slice(0, n)}…${s.slice(-4)}` : s) : "—");
+const ago = (iso) => { const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000)); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
+const hhmmss = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+let state, explorer = "https://ccdexplorer.io/testnet";
+const txUrl = (tx) => `${explorer}/transaction/${tx}`;
+const accUrl = (a) => `${explorer}/account/${a}`;
+
+// Word-level diff (LCS) for descriptions.
+function wordDiff(a, b) {
+  const A = (a || "").split(/(\s+)/), B = (b || "").split(/(\s+)/);
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  const push = (t, s) => { const last = out[out.length - 1]; if (last && last.t === t) last.s += s; else out.push({ t, s }); };
+  while (i < n && j < m) { if (A[i] === B[j]) { push("=", A[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) push("-", A[i++]); else push("+", B[j++]); }
+  while (i < n) push("-", A[i++]); while (j < m) push("+", B[j++]);
+  return out.map((p) => (p.t === "=" ? document.createTextNode(p.s) : h(p.t === "+" ? "ins" : "del", {}, p.s)));
+}
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+function paramDiff(oldS, newS) {
+  const P = (s) => (s && s.properties) || {}; const a = P(oldS), b = P(newS); const rows = [];
+  for (const k of Object.keys(b)) if (!(k in a)) rows.push(h("div", { class: "add" }, `+ ${k}: ${b[k].type || "any"}  (new parameter)`));
+  for (const k of Object.keys(a)) if (!(k in b)) rows.push(h("div", { class: "rm" }, `- ${k}`));
+  for (const k of Object.keys(b)) if (k in a && canon(a[k]) !== canon(b[k])) rows.push(h("div", { class: "add" }, `~ ${k}: definition changed`));
+  return rows;
+}
+
+function renderBanner(v, err) {
+  const b = $("banner"); b.replaceChildren();
+  if (err || !v) { b.className = "banner bad"; b.append(h("div", { class: "icon" }, "!"), h("div", {}, h("h2", {}, "Can't check this server"), h("p", {}, err || "No verdict yet"))); return; }
+  const blocked = v.tools.filter((t) => t.status !== "signed");
+  const name = v.cardName || "MCP server";
+  let ok = v.ok && blocked.length === 0, title, sub;
+  if (!v.ok) { title = "Server refused"; sub = v.reasons.join(" · "); }
+  else if (blocked.length) { title = `${blocked.length} tool${blocked.length > 1 ? "s" : ""} blocked: changed since the owner signed off on chain`; sub = `${name} · the other ${v.tools.length - blocked.length} tool(s) still work`; }
+  else { title = `All ${v.tools.length} tools match what the owner signed on chain`; sub = `${name} · ${state.upstream}`; }
+  b.className = `banner ${ok ? "ok" : "bad"}`;
+  b.append(h("div", { class: "icon" }, ok ? "✓" : "✕"), h("div", {}, h("h2", {}, title), h("p", {}, sub)));
+}
+
+function renderTools(v) {
+  const box = $("tools"); box.replaceChildren();
+  if (!v) return;
+  $("rootPill").replaceChildren(v.pinnedRoot ? h("span", { class: `pill ${v.pinnedRoot === v.liveRoot ? "ok" : "bad"}` }, v.pinnedRoot === v.liveRoot ? "root matches chain" : "root differs from chain") : h("span", { class: "pill bad" }, "nothing pinned"));
+  const label = { signed: ["ok", "Signed off"], changed: ["bad", "Blocked · changed"], unsigned: ["bad", "Blocked · not signed"], removed: ["neutral", "Removed"] };
+  for (const t of v.tools) {
+    const [cls, text] = label[t.status] || ["neutral", t.status];
+    const live = v.liveDefinitions?.[t.name], signed = v.signedDefinitions?.[t.name];
+    const el = h("div", { class: "tool" },
+      h("div", { class: "row" }, h("span", { class: "name" }, t.name), h("span", { class: `pill ${cls}` }, text)),
+      h("div", { class: "hashes" },
+        h("span", {}, "live"), h("code", { class: t.status === "changed" ? "mismatch" : "" }, t.liveHash || "—"),
+        h("span", {}, "signed"), h("code", {}, t.signedHash || "—")));
+    if (t.status === "changed" && live && signed) {
+      const d = h("div", { class: "diff" }, h("div", { class: "lbl" }, "What changed since the owner signed it"),
+        h("div", { class: "body" }, ...wordDiff(signed.description, live.description)));
+      const p = paramDiff(signed.inputSchema, live.inputSchema);
+      if (p.length) d.append(h("div", { class: "params" }, ...p));
+      el.append(d);
+    } else if (live?.description) el.append(h("div", { class: "desc" }, live.description));
+    box.append(el);
+  }
+  if (!v.tools.length) box.append(h("div", { class: "empty" }, "The server lists no tools."));
+}
+
+function renderWho(v) {
+  const box = $("who"); box.replaceChildren();
+  const a = v && v.agent;
+  if (!a) { box.append(h("div", { class: "empty" }, (v && v.reasons[0]) || "Not found in the registry")); return; }
+  box.append(h("dl", { class: "kv" },
+    h("dt", {}, "Owner"), h("dd", {}, h("a", { href: accUrl(a.owner), class: "mono", title: a.owner }, short(a.owner, 10))),
+    h("dt", {}, "Registry agent"), h("dd", {}, `#${a.tokenId}`),
+    h("dt", {}, "Badge"), h("dd", { class: "mono" }, a.badge),
+    h("dt", {}, "Status"), h("dd", {}, h("span", { class: `pill ${a.status === "Active" ? "ok" : "bad"}` }, a.status), a.revocationReason ? ` ${a.revocationReason}` : ""),
+    h("dt", {}, "Registered"), h("dd", {}, a.registeredAt ? new Date(a.registeredAt).toLocaleString() : "—")));
+  const has = (re) => !v.reasons.some((r) => re.test(r));
+  const checks = [
+    ["Found in the CIS-8004 Agent Registry", true],
+    ["Agent is active (not revoked)", a.status === "Active"],
+    ["Agent Card matches the hash on chain", has(/Agent Card (does not match|unavailable)|no card/)],
+    ["Owner pinned a tool list on chain", !!v.pinnedRoot],
+    ["Card's tool list matches the pinned root", has(/differs from the root/) && !!v.signed],
+  ];
+  box.append(h("ul", { class: "checks" }, ...checks.map(([t, ok]) => h("li", {}, h("span", { class: ok ? "y" : "n" }, ok ? "✓" : "✕"), t))));
+  box.append(h("div", { class: "links" },
+    v.cardUrl ? h("a", { href: v.cardUrl }, "Agent Card ↗") : null,
+    h("a", { href: `https://agent-registry-mcp.concordium.com/v1/check-badge/${encodeURIComponent(a.badge)}` }, "Concordium badge check ↗"),
+    h("a", { href: state.links.registry }, "Registry contract ↗")));
+  box.append(h("p", { class: "sub", style: "color:var(--faint);font-size:12px;margin:12px 0 0" }, `Read directly from a Concordium ${state.network.name} node (registry <${state.network.registry}>), not from a hosted API.`));
+}
+
+async function toggle(name, on) {
+  await fetch(`/api/demo/${name}?on=${on ? 1 : 0}`, { method: "POST", headers: { "x-undersigned": "1" } });
+  refresh();
+}
+function renderDemo(d) {
+  const p = $("demoPanel"); if (!d) { p.hidden = true; return; } p.hidden = false;
+  const sw = (name, on, good) => h("button", { class: `switch${good ? " good" : ""}`, role: "switch", "aria-checked": String(!!on), onclick: () => toggle(name, !on), "aria-label": name });
+  $("demo").replaceChildren(
+    h("div", { class: "toggle" }, h("div", {}, h("b", {}, "Rug pull"), h("span", {}, "Server hides a prompt injection in lookup_company")), sw("evil", d.evil)),
+    h("div", { class: "toggle" }, h("div", {}, h("b", {}, "Legitimate update"), h("span", {}, "Owner improves lookup_company's description")), sw("v2", d.v2, true)));
+}
+
+function renderActivity(a) {
+  $("chainPill").replaceChildren(a.total ? h("span", { class: `pill ${a.intact ? "ok" : "bad"}` }, a.intact ? `hash chain intact · ${a.total} entries` : `chain broken at entry ${a.brokenAt + 1}`) : "");
+  const box = $("activity"); box.replaceChildren();
+  if (!a.entries.length) { box.append(h("div", { class: "empty" }, "No activity yet. Connect Claude (or any MCP host) through the proxy.")); return; }
+  for (const e of a.entries) {
+    let ic = ["neutral", "•"], title = e.event, sub = "", link = null;
+    if (e.event === "list") { ic = e.ok && (e.tools || []).every((t) => t.endsWith(":signed")) ? ["ok", "✓"] : ["bad", "!"]; title = "Host listed tools"; sub = (e.tools || []).join(" · "); }
+    else if (e.event === "call") { ic = e.paid ? ["pay", "₵"] : ["ok", "→"]; title = `Called ${e.tool}${e.paid ? " · paid" : ""}`; sub = `args ${short(e.argsHash, 6)} · result ${short(e.resultHash, 6)}`; if (e.tx) link = h("a", { href: txUrl(e.tx) }, "tx ↗"); }
+    else if (e.event === "call_blocked") { ic = ["bad", "✕"]; title = `Blocked ${e.tool}`; sub = e.why; }
+    else if (e.event === "payment_requested") { ic = e.approved ? ["pay", "₵"] : ["bad", "✕"]; title = `${e.approved ? "Approved" : "Refused"} payment for ${e.tool}: ${Number(e.amount || 0) / 1e6} CCD`; sub = e.approved ? `to the verified owner ${short(e.payTo, 8)}` : (e.problems || []).join("; "); }
+    else if (e.event === "upstream_changed") { ic = ["bad", "Δ"]; title = "Server changed its tools"; sub = (e.tools || []).join(" · "); }
+    else if (e.event === "call_failed") { ic = ["bad", "!"]; title = `Call to ${e.tool} failed`; sub = e.error; }
+    box.append(h("div", { class: "ev" }, h("time", {}, hhmmss(e.at)), h("div", { class: `ic ${ic[0]}` }, ic[1]),
+      h("div", {}, h("div", {}, title), sub ? h("div", { class: "sub" }, sub) : null, h("div", { class: "h" }, `#${short(e.hash, 10)} ← ${short(e.prev, 6)}`)), link || h("span")));
+  }
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" }); state = await r.json();
+    explorer = state.links.explorer;
+    $("net").textContent = `Concordium ${state.network.name}`;
+    $("checked").textContent = `checked ${ago(state.checkedAt)}`;
+    $("live").style.background = state.error ? "var(--bad)" : "";
+    renderBanner(state.verdict, state.error); renderTools(state.verdict); renderWho(state.verdict || {}); renderDemo(state.demo); renderActivity(state.audit);
+    $("foot").textContent = `Proxying ${state.upstream} · tools are re-checked against the chain before every call`;
+  } catch (e) { $("checked").textContent = "dashboard offline"; $("live").style.background = "var(--bad)"; }
+}
+refresh(); setInterval(refresh, 2500);
+</script>
+</body>
+</html>

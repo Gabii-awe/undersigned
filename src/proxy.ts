@@ -16,6 +16,7 @@ import { NETWORK } from "./config.js";
 import { Registry, loadSigner } from "./registry.js";
 import { verifyServer, type Verdict } from "./verify.js";
 import { sha256Hex, canonicalJson } from "./manifest.js";
+import { startDashboard } from "./dashboard.js";
 
 export interface ProxyOptions {
   upstream: string; // remote MCP endpoint
@@ -24,6 +25,8 @@ export interface ProxyOptions {
   maxMicroCcd: bigint; // refuse any single payment above this
   pollSeconds: number;
   logFile: string;
+  dashboardPort?: number; // local web dashboard (127.0.0.1); 0/undefined = off
+  demoAdmin?: string; // demo server admin base URL, to show the demo toggles
 }
 
 const STATUS_TOOL = "undersigned_status";
@@ -177,6 +180,7 @@ export async function runProxy(o: ProxyOptions) {
 
   await server.connect(new StdioServerTransport());
   log(`proxying ${o.upstream} for registry agent ${tokenId} (${reg.badgeOf(tokenId)})`);
+  if (o.dashboardPort) startDashboard({ port: o.dashboardPort, upstream: o.upstream, auditFile: o.logFile, demoAdmin: o.demoAdmin, check: async () => (await check()).verdict });
 
   // Watch for silent changes and tell the host its tool list changed.
   setInterval(async () => {

@@ -165,6 +165,10 @@ http
         res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ evil }));
         return;
       }
+      if (url.pathname === "/admin/state" && req.method === "GET") {
+        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ evil, v2 }));
+        return;
+      }
       if (url.pathname === "/admin/v2" && req.method === "POST") {
         v2 = url.searchParams.get("on") === "1";
         console.error(`[demo] v2 (legitimate update) ${v2 ? "ON" : "off"}`);

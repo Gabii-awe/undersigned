@@ -10,6 +10,7 @@ import { Registry, loadSigner } from "./registry.js";
 import { verifyServer } from "./verify.js";
 import { runProxy, defaultLogFile } from "./proxy.js";
 import { NETWORK } from "./config.js";
+import { startDashboard } from "./dashboard.js";
 
 async function listTools(url: string): Promise<ToolDef[]> {
   const c = new Client({ name: "undersigned-cli", version: "0.1.0" });
@@ -44,7 +45,8 @@ program
   .action(async (server, o) => {
     const reg = new Registry();
     const owner = loadSigner(o.key);
-    const manifest = buildManifest(await listTools(server));
+    const liveTools = await listTools(server);
+    const manifest = buildManifest(liveTools);
     console.error(`tools: ${manifest.tools.map((t) => t.name).join(", ")}\nroot:  ${manifest.root}`);
     fs.mkdirSync(o.cardDir, { recursive: true });
     const base = o.cardBaseUrl.endsWith("/") ? o.cardBaseUrl : o.cardBaseUrl + "/";
@@ -55,7 +57,7 @@ program
       fs.writeFileSync(path.join(o.cardDir, file), bytes);
       return { url: base + file, hash: sha256Hex(bytes), file };
     };
-    const common = { name: o.name, description: o.description, version: "1.0.0", mcpEndpoint: server, owner: owner.address.address, manifest, paid: !!o.paid };
+    const common = { name: o.name, description: o.description, version: "1.0.0", mcpEndpoint: server, owner: owner.address.address, manifest, definitions: liveTools, paid: !!o.paid };
 
     let tokenId: bigint;
     if (!o.agent) {
@@ -71,7 +73,9 @@ program
       if (a.owner !== owner.address.address) throw new Error(`agent ${tokenId} is owned by ${a.owner}, not ${owner.address.address}`);
     }
     const badge = reg.badgeOf(tokenId);
-    const finalUrl = base + `${slug}-${manifest.root.slice(0, 12)}.json`;
+    // A new file name per publish: a CDN still serving the previous card can never be mistaken for this one.
+    const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 12);
+    const finalUrl = base + `${slug}-${manifest.root.slice(0, 12)}-${stamp}.json`;
     const card = buildCard({ ...common, cardUrl: finalUrl, tokenId, badge });
     const bytes = cardBytes(card);
     fs.writeFileSync(path.join(o.cardDir, path.basename(finalUrl)), bytes);
@@ -117,6 +121,8 @@ program
   .option("--max-ccd <n>", "max CCD per call", "1")
   .option("--poll <seconds>", "how often to re-check the upstream tool list", "10")
   .option("--log <file>", "hash-chained audit log", defaultLogFile())
+  .option("--dashboard <port>", "serve the local dashboard on 127.0.0.1:<port> (0 = off)", "4410")
+  .option("--demo-admin <url>", "demo server base URL, to show the demo toggles in the dashboard")
   .description("Run as a stdio MCP server for Claude/Cursor that only exposes signed-off tools")
   .action(async (server, o) =>
     runProxy({
@@ -126,8 +132,32 @@ program
       maxMicroCcd: BigInt(Math.round(Number(o.maxCcd) * 1e6)),
       pollSeconds: Number(o.poll),
       logFile: o.log,
+      dashboardPort: Number(o.dashboard) || undefined,
+      demoAdmin: o.demoAdmin,
     }),
   );
+
+program
+  .command("dashboard")
+  .argument("<server>", "MCP endpoint URL")
+  .requiredOption("--agent <id>", "registry agent of that server (badge or token id)")
+  .option("--port <port>", "port on 127.0.0.1", "4410")
+  .option("--log <file>", "audit log written by the proxy", defaultLogFile())
+  .option("--demo-admin <url>", "demo server base URL, to show the demo toggles")
+  .description("Open the dashboard on its own (without the stdio proxy): live trust check + the proxy's audit log")
+  .action(async (server, o) => {
+    const reg = new Registry();
+    const tokenId = reg.parseAgentRef(o.agent);
+    const c = new Client({ name: "undersigned-dashboard", version: "0.1.0" });
+    await c.connect(new StreamableHTTPClientTransport(new URL(server)));
+    startDashboard({
+      port: Number(o.port),
+      upstream: server,
+      auditFile: o.log,
+      demoAdmin: o.demoAdmin,
+      check: async () => verifyServer(reg, tokenId, (await c.listTools()).tools as ToolDef[]),
+    });
+  });
 
 program.parseAsync().catch((e) => {
   console.error(`error: ${e?.message ?? e}`);

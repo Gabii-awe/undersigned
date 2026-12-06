@@ -1,7 +1,7 @@
 // The check every client runs before it lets a model see an MCP server's tools.
 import { Registry, type AgentRecord } from "./registry.js";
 import { buildManifest, diffTools, sha256Hex, type ToolDef, type ToolDiff, type Manifest } from "./manifest.js";
-import { manifestFromCard } from "./card.js";
+import { manifestFromCard, definitionsFromCard } from "./card.js";
 
 export interface Verdict {
   ok: boolean; // server-level checks passed (tools are judged one by one in `tools`)
@@ -10,6 +10,12 @@ export interface Verdict {
   pinnedRoot?: string;
   liveRoot: string;
   signed?: Manifest;
+  /** What the owner signed (hash-checked against the manifest), for showing diffs. */
+  signedDefinitions?: Record<string, ToolDef>;
+  /** What the server serves right now. */
+  liveDefinitions: Record<string, ToolDef>;
+  cardUrl?: string;
+  cardName?: string;
   tools: ToolDiff[];
   checkedAt: string;
 }
@@ -30,7 +36,7 @@ async function fetchCard(url: string): Promise<Uint8Array> {
 export async function verifyServer(reg: Registry, tokenId: bigint, liveTools: ToolDef[]): Promise<Verdict> {
   const reasons: string[] = [];
   const live = buildManifest(liveTools);
-  const v: Verdict = { ok: false, reasons, liveRoot: live.root, tools: [], checkedAt: new Date().toISOString() };
+  const v: Verdict = { ok: false, reasons, liveRoot: live.root, liveDefinitions: Object.fromEntries(liveTools.map((t) => [t.name, t])), tools: [], checkedAt: new Date().toISOString() };
 
   const agent = await reg.agentOf(tokenId);
   if (!agent) {
@@ -52,7 +58,11 @@ export async function verifyServer(reg: Registry, tokenId: bigint, liveTools: To
       const bytes = await fetchCard(agent.agentUri);
       if (sha256Hex(bytes) !== agent.metadataHash) reasons.push("Agent Card does not match the hash pinned on chain");
       else {
-        signed = manifestFromCard(JSON.parse(Buffer.from(bytes).toString("utf8")));
+        const card = JSON.parse(Buffer.from(bytes).toString("utf8"));
+        signed = manifestFromCard(card);
+        v.cardUrl = agent.agentUri;
+        v.cardName = typeof card?.name === "string" ? card.name.slice(0, 128) : undefined;
+        if (signed) v.signedDefinitions = definitionsFromCard(card, signed);
         if (!signed) reasons.push("Agent Card has no Undersigned tool manifest");
         else if (signed.root !== v.pinnedRoot) reasons.push("tool manifest in card differs from the root pinned on chain");
       }

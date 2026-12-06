@@ -1,7 +1,7 @@
 // Agent Card for an MCP server: an ERC-8004 registration file + A2A card, carrying the
 // Verified by Concordium badge extension and the Undersigned tool manifest.
 import { NETWORK } from "./config.js";
-import type { Manifest } from "./manifest.js";
+import { toolHash, type Manifest, type ToolDef } from "./manifest.js";
 
 export const BADGE_EXT = "https://docs.concordium.com/a2a-extensions/concordium-badge/v1";
 export const TOOLS_EXT = "urn:undersigned:mcp-tools:v1";
@@ -14,6 +14,8 @@ export interface CardInput {
   mcpEndpoint: string;
   owner: string;
   manifest: Manifest;
+  /** Full signed tool definitions, so verifiers can show exactly what changed. */
+  definitions?: ToolDef[];
   tokenId?: bigint;
   badge?: string;
   paid?: boolean;
@@ -25,9 +27,12 @@ export function buildCard(c: CardInput) {
   const extensions: unknown[] = [
     {
       uri: TOOLS_EXT,
-      description: "SHA-256 of every MCP tool definition this owner signed off on. Root is pinned on chain in CIS-8004 metadata key 'undersigned.tools'.",
+      description: "Every MCP tool definition this owner signed off on, with its SHA-256. Root is pinned on chain in CIS-8004 metadata key 'undersigned.tools'.",
       required: true,
-      params: { manifest: c.manifest },
+      params: {
+        manifest: c.manifest,
+        definitions: (c.definitions ?? []).map(({ name, title, description, inputSchema, outputSchema, annotations }) => ({ name, title, description, inputSchema, outputSchema, annotations })),
+      },
     },
   ];
   if (c.badge && c.tokenId !== undefined)
@@ -40,6 +45,12 @@ export function buildCard(c: CardInput) {
         owner: { account: `${net}:${c.owner}` },
         contracts: { cis8004: reg, cis8: `${net}:${NETWORK.keyRegistry.index}.${NETWORK.keyRegistry.subindex}` },
         verify: "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+        verification: {
+          service: "Concordium Agent Registry",
+          verifyUrl: `https://agent-registry-mcp.concordium.com/v1/badge-check/${c.badge}`,
+          mcp: "https://agent-registry-mcp.concordium.com/mcp",
+          docs: "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html",
+        },
       },
     });
   return {
@@ -67,4 +78,14 @@ export function manifestFromCard(card: any): Manifest | undefined {
   const m = ext?.params?.manifest;
   if (!m || m.version !== 1 || typeof m.root !== "string" || !Array.isArray(m.tools)) return undefined;
   return m as Manifest;
+}
+
+/** Signed definitions from the card, keeping only those whose hash matches the signed manifest. */
+export function definitionsFromCard(card: any, manifest: Manifest): Record<string, ToolDef> {
+  const ext = card?.capabilities?.extensions?.find?.((e: any) => e?.uri === TOOLS_EXT);
+  const defs: ToolDef[] = Array.isArray(ext?.params?.definitions) ? ext.params.definitions : [];
+  const want = new Map(manifest.tools.map((t) => [t.name, t.sha256]));
+  const out: Record<string, ToolDef> = {};
+  for (const d of defs) if (d && typeof d.name === "string" && want.get(d.name) === toolHash(d)) out[d.name] = d;
+  return out;
 }
