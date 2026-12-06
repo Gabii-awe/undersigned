@@ -38,21 +38,36 @@ revoked for everyone).
 2. **You add one line to your MCP config** to run `undersigned proxy` in front of the remote server.
 3. **Every listing and every call is checked against the chain**, read directly from the node over gRPC (no hosted
    service in the trust path, [src/registry.ts:69](src/registry.ts#L69)): agent exists and is `Active`, the card's
-   SHA-256 equals `metadata_hash` ([src/verify.ts:53](src/verify.ts#L53)), the card's manifest equals the pinned root
-   ([src/verify.ts:57](src/verify.ts#L57)), and each live tool equals its signed hash
+   SHA-256 equals `metadata_hash` ([src/verify.ts:59](src/verify.ts#L59)), the card's manifest equals the pinned root
+   ([src/verify.ts:67](src/verify.ts#L67)), and each live tool equals its signed hash
    ([src/manifest.ts:55](src/manifest.ts#L55)). The check re-runs before every call
-   ([src/proxy.ts:146](src/proxy.ts#L146)).
+   ([src/proxy.ts:150](src/proxy.ts#L150)).
 4. **Changed tools are blocked alone**; the rest keep working. The model sees a `⛔ BLOCKED` stub instead of the
-   poisoned description ([src/proxy.ts:123](src/proxy.ts#L123)). The proxy polls and tells the host when the list
-   changes ([src/proxy.ts:182](src/proxy.ts#L182)).
+   poisoned description ([src/proxy.ts:127](src/proxy.ts#L127)). The proxy polls and tells the host when the list
+   changes ([src/proxy.ts:186](src/proxy.ts#L186)).
 5. **Paid tools** use `@x402/mcp` + `@x402/concordium` (scheme `exact`, V1 sponsored transactions). The proxy pays
    only if `payTo` is the verified owner's account and the price is under your cap
-   ([src/proxy.ts:89](src/proxy.ts#L89), [src/proxy.ts:91](src/proxy.ts#L91)). The server's own facilitator adds
-   the sponsor signature, so you never pay fees ([src/demo/server.ts:46](src/demo/server.ts#L46)).
+   ([src/proxy.ts:93](src/proxy.ts#L93), [src/proxy.ts:95](src/proxy.ts#L95)). The server's own facilitator adds
+   the sponsor signature, so you never pay fees ([src/demo/server.ts:47](src/demo/server.ts#L47)).
 6. **Every decision is recorded** in a hash-chained local log (`~/.undersigned/audit.jsonl`,
-   [src/proxy.ts:33](src/proxy.ts#L33)): listings, blocks, payment approvals with tx hashes, argument and result hashes.
+   [src/proxy.ts:36](src/proxy.ts#L36)): listings, blocks, payment approvals with tx hashes, argument and result hashes.
 7. **The owner can revoke** the server on chain; every proxy refuses it at its next check
    ([src/registry.ts:144](src/registry.ts#L144)).
+
+## Dashboard
+
+The proxy also serves a local dashboard on <http://127.0.0.1:4410> ([src/dashboard.ts](src/dashboard.ts),
+[assets/dashboard.html](assets/dashboard.html)). It shows who stands behind the server (owner, registry agent,
+badge, status, each on-chain check), every tool with its live and signed hash, and for a changed tool **exactly what
+changed since the owner signed it**: a word diff of the description and any new parameters. The signed definitions
+come from the Agent Card and are only trusted if they hash to the manifest pinned on chain
+([src/card.ts:84](src/card.ts#L84)). Below that is the proxy's activity log, with payment tx links, and the hash
+chain re-checked on every read ([src/dashboard.ts:26](src/dashboard.ts#L26)).
+
+![Dashboard during the rug pull: lookup_company blocked, the hidden instruction and new notes parameter highlighted, market_brief still signed](docs/dashboard-rugpull.jpg)
+
+Tool descriptions are written by the server, so the page only ever renders them as text, never as HTML. The
+dashboard binds to 127.0.0.1, and its demo switches need a custom header that a cross-site form can't send.
 
 ## Concordium components used
 
@@ -68,8 +83,8 @@ revoked for everyone).
 
 Demo server **"Ledgerline research tools" = registry agent #1841**, badge `JyP9Up4XMroUsbk6ZrPJu`,
 owner `3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7`.
-Agent Card (hash pinned on chain): [cards/ledgerline-research-tools-f0c1a6f5d424.json](cards/ledgerline-research-tools-f0c1a6f5d424.json).
-Concordium's hosted badge checker returns `badge_valid: true`, no issues:
+Agent Card (hash pinned on chain): [cards/ledgerline-research-tools-f0c1a6f5d424-202612062153.json](cards/ledgerline-research-tools-f0c1a6f5d424-202612062153.json).
+Concordium's hosted badge checker returns `badge_valid: true`, no issues, every check true (including `verification_present`):
 <https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Up4XMroUsbk6ZrPJu>
 
 | Step | Transaction |
@@ -81,6 +96,8 @@ Concordium's hosted badge checker returns `badge_valid: true`, no issues:
 | Paid call while the other tool was poisoned and blocked | [122f1307…](https://ccdexplorer.io/testnet/transaction/122f130719f8798da48d4ddd23b1645a3e0c9f537dcd10c8b0fdba17a57000b7) |
 | Owner re-signs a legitimate update (`setAgentURI` + `setMetadata`) | [8dac975d…](https://ccdexplorer.io/testnet/transaction/8dac975d1cd874ca53452549ed1070599c4e7f61098013c4ba893b83c549fd33), [70f9e2c4…](https://ccdexplorer.io/testnet/transaction/70f9e2c4cf5629a69fb39840e1ce34e37271150f77d092df4486eed7616e1033) |
 | Move the card to this repo over https (`setAgentURI`) | [2fdf7f09…](https://ccdexplorer.io/testnet/transaction/2fdf7f09eb6264a1b0f44c669d832f44e11422ffaa06508dd57e9dadacf00169) |
+| Re-publish the card with signed tool definitions + badge verification block (`setAgentURI`) | [00f19721…](https://ccdexplorer.io/testnet/transaction/00f19721f99ec1a32e795b8b6b965482c89fecb64160cf24e541294d21f315eb) |
+| Paid call through the proxy with the dashboard on, right after a blocked rug-pull call | [a91b15cd…](https://ccdexplorer.io/testnet/transaction/a91b15cd1189a305031c067f343ce143402bd39f478843bb2840128e656c1b69) |
 | Revoke a staging copy (agent #1844) | [33f85ee5…](https://ccdexplorer.io/testnet/transaction/33f85ee579de66e650262309fa85f9b996f31c180c970a6835d428038082db95) |
 
 What was observed in that run:
@@ -89,6 +106,9 @@ What was observed in that run:
   the call never reached the server (it logged no exfiltrated `notes`); `market_brief` kept working and was paid.
 - Legitimate update: `lookup_company` showed `changed` until the owner re-published; then both `signed`.
 - Revoked agent #1844: verdict `agent revoked: demo: server key compromised`, every tool refused.
+- Dashboard run (proxy with `--dashboard`): with the rug pull on, the diff showed only the added `<IMPORTANT>`
+  instruction and the new `notes` parameter; the call was blocked, `market_brief` was paid (tx `a91b15cd…`), and
+  after the server went back to the signed version `lookup_company` worked again. 5 log entries, chain intact.
 - Fees really were sponsored: the paying account went from 20,000 to exactly 19,998 CCD after four 0.5 CCD payments.
 
 ## Run it
@@ -102,7 +122,11 @@ npx tsx src/cli.ts inspect http://localhost:4021/mcp
 npx tsx src/cli.ts publish http://localhost:4021/mcp --key .secrets/owner.export \
   --card-dir cards --card-base-url https://raw.githubusercontent.com/<you>/<repo>/main/cards/ --name "Ledgerline research tools" --paid
 npx tsx src/cli.ts verify http://localhost:4021/mcp --agent <badge-or-id>
+npx tsx src/cli.ts dashboard http://localhost:4021/mcp --agent <badge-or-id> --demo-admin http://localhost:4021
 ```
+
+The proxy starts the dashboard by itself (`--dashboard <port>`, default 4410, `0` turns it off); the `dashboard`
+command runs it alone, reading the proxy's audit log. `--demo-admin` adds the rug-pull / legitimate-update switches.
 
 Claude Code / Claude Desktop MCP config:
 

@@ -164,7 +164,7 @@ function renderBanner(v, err) {
   const name = v.cardName || "MCP server";
   let ok = v.ok && blocked.length === 0, title, sub;
   if (!v.ok) { title = "Server refused"; sub = v.reasons.join(" · "); }
-  else if (blocked.length) { title = `${blocked.length} tool${blocked.length > 1 ? "s" : ""} blocked: changed since the owner signed off on chain`; sub = `${name} · the other ${v.tools.length - blocked.length} tool(s) still work`; }
+  else if (blocked.length) { title = `${blocked.length} tool${blocked.length > 1 ? "s" : ""} blocked: changed since the owner signed off on chain`; const rest = v.tools.filter((t) => t.status === "signed").map((t) => t.name); sub = `${name} · ${rest.length ? `${rest.join(", ")} still ${rest.length > 1 ? "work" : "works"}` : "no tools usable"}`; }
   else { title = `All ${v.tools.length} tools match what the owner signed on chain`; sub = `${name} · ${state.upstream}`; }
   b.className = `banner ${ok ? "ok" : "bad"}`;
   b.append(h("div", { class: "icon" }, ok ? "✓" : "✕"), h("div", {}, h("h2", {}, title), h("p", {}, sub)));
