@@ -8,6 +8,7 @@
     "undersigned": "dist/cli.js"
   },
   "scripts": {
+    "demo": "node --import tsx scripts/demo.ts",
     "build": "tsc -p .",
     "test": "node --test --import tsx test/*.test.ts"
   },
@@ -24,5 +25,8 @@
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=20.6"
   }
 }

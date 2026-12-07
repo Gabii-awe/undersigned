@@ -81,7 +81,7 @@ export function startDashboard(o: DashboardOptions) {
           demo,
         });
       }
-      const m = url.pathname.match(/^\/api\/demo\/(evil|v2)$/);
+      const m = url.pathname.match(/^\/api\/demo\/(evil|update)$/);
       if (m && req.method === "POST" && o.demoAdmin) {
         // Same-origin only: the page sends a custom header that a cross-site form cannot.
         if (req.headers["x-undersigned"] !== "1") return json(res, 403, { error: "missing header" });

@@ -256,7 +256,7 @@ function renderDemo(d) {
   const sw = (name, on, good) => h("button", { class: `switch${good ? " good" : ""}`, role: "switch", "aria-checked": String(!!on), onclick: () => toggle(name, !on), "aria-label": name });
   $("demo").replaceChildren(
     h("div", { class: "toggle" }, h("div", {}, h("b", {}, "Rug pull"), h("span", {}, "Server hides a prompt injection in lookup_company")), sw("evil", d.evil)),
-    h("div", { class: "toggle" }, h("div", {}, h("b", {}, "Legitimate update"), h("span", {}, "Owner improves lookup_company's description")), sw("v2", d.v2, true)));
+    h("div", { class: "toggle" }, h("div", {}, h("b", {}, "Unsigned update"), h("span", {}, "An honest edit to lookup_company the owner hasn't signed yet")), sw("update", d.update, true)));
 }
 
 function renderActivity(a) {
