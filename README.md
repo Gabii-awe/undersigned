@@ -53,6 +53,16 @@ revoked for everyone).
    [src/proxy.ts:36](src/proxy.ts#L36)): listings, blocks, payment approvals with tx hashes, argument and result hashes.
 7. **The owner can revoke** the server on chain; every proxy refuses it at its next check
    ([src/registry.ts:144](src/registry.ts#L144)).
+8. **The owner proves they are a real, accountable person, without revealing who they are.**
+   `undersigned prove-identity` makes a zero-knowledge Concordium ID proof (a Web3 ID verifiable presentation) from
+   the owner account's own credential: *18 or older*, *ID document valid*, *lives in the EEA*. No name, birth date,
+   nationality or document number is revealed ([src/identity.ts:20](src/identity.ts#L20)). Its challenge is bound
+   to this registry agent and owner ([src/identity.ts:14](src/identity.ts#L14)), so it can't be copied to another
+   server. It travels in the Agent Card, whose hash is pinned on chain. The proxy checks it against the chain: right
+   agent and owner ([src/identity.ts:89](src/identity.ts#L89)), the credential belongs to the owner account
+   ([src/identity.ts:100](src/identity.ts#L100)), the credential is active and the proof is valid
+   ([src/identity.ts:111](src/identity.ts#L111)). By default the proxy refuses servers whose owner hasn't proven
+   this ([src/verify.ts:75](src/verify.ts#L75)); `--allow-anonymous-owner` relaxes it.
 
 ## Dashboard
 
@@ -63,6 +73,8 @@ changed since the owner signed it**: a word diff of the description and any new 
 come from the Agent Card and are only trusted if they hash to the manifest pinned on chain
 ([src/card.ts:84](src/card.ts#L84)). Below that is the proxy's activity log, with payment tx links, and the hash
 chain re-checked on every read ([src/dashboard.ts:26](src/dashboard.ts#L26)).
+
+![Dashboard, signed server: verified human owner with the three proven claims, every on-chain check passing](docs/dashboard-identity.jpg)
 
 ![Dashboard during the rug pull: lookup_company blocked, the hidden instruction and new notes parameter highlighted, market_brief still signed](docs/dashboard-rugpull.jpg)
 
@@ -75,7 +87,7 @@ dashboard binds to 127.0.0.1, and its demo switches need a custom header that a 
 |---|---|
 | Agent Registry (CIS-8004): register, setAgentURI, setMetadata, revoke, agentOf, getMetadata | [src/registry.ts](src/registry.ts) |
 | Verified by Concordium badge (token address, CAIP-19) in the Agent Card | [src/card.ts](src/card.ts) |
-| Concordium ID (every owner account is identity-backed; the registry links server → accountable owner) | [src/verify.ts](src/verify.ts) |
+| Concordium ID: zero-knowledge proof (Web3 ID verifiable presentation) from the owner account's credential, verified against the chain | [src/identity.ts](src/identity.ts) |
 | x402 payments on Concordium (`@x402/concordium` exact scheme) | [src/proxy.ts](src/proxy.ts), [src/demo/server.ts](src/demo/server.ts) |
 | Sponsored transactions (V1), our own facilitator as sponsor | [src/demo/server.ts](src/demo/server.ts) |
 
@@ -83,7 +95,8 @@ dashboard binds to 127.0.0.1, and its demo switches need a custom header that a 
 
 Demo server **"Ledgerline research tools" = registry agent #1841**, badge `JyP9Up4XMroUsbk6ZrPJu`,
 owner `3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7`.
-Agent Card (hash pinned on chain): [cards/ledgerline-research-tools-f0c1a6f5d424-202612062153.json](cards/ledgerline-research-tools-f0c1a6f5d424-202612062153.json).
+Agent Card (hash pinned on chain): [cards/ledgerline-research-tools-f0c1a6f5d424-202612071347.json](cards/ledgerline-research-tools-f0c1a6f5d424-202612071347.json),
+including the owner's identity proof (provider: "Concordium testnet IP", a test identity with fictional attributes).
 Concordium's hosted badge checker returns `badge_valid: true`, no issues, every check true (including `verification_present`):
 <https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9Up4XMroUsbk6ZrPJu>
 
@@ -98,6 +111,7 @@ Concordium's hosted badge checker returns `badge_valid: true`, no issues, every 
 | Move the card to this repo over https (`setAgentURI`) | [2fdf7f09…](https://ccdexplorer.io/testnet/transaction/2fdf7f09eb6264a1b0f44c669d832f44e11422ffaa06508dd57e9dadacf00169) |
 | Re-publish the card with signed tool definitions + badge verification block (`setAgentURI`) | [00f19721…](https://ccdexplorer.io/testnet/transaction/00f19721f99ec1a32e795b8b6b965482c89fecb64160cf24e541294d21f315eb) |
 | Paid call through the proxy with the dashboard on, right after a blocked rug-pull call | [a91b15cd…](https://ccdexplorer.io/testnet/transaction/a91b15cd1189a305031c067f343ce143402bd39f478843bb2840128e656c1b69) |
+| Add the owner's Concordium ID proof to the card (`setAgentURI`) | [4f64b573…](https://ccdexplorer.io/testnet/transaction/4f64b57375c1d9d2409cc1f59b82ce0a4ba2e026a136ec52ceb4c1c6584b347d) |
 | Revoke a staging copy (agent #1844) | [33f85ee5…](https://ccdexplorer.io/testnet/transaction/33f85ee579de66e650262309fa85f9b996f31c180c970a6835d428038082db95) |
 
 What was observed in that run:
@@ -134,7 +148,9 @@ npx tsx scripts/identity.ts request        # testnet only: test identity (fictio
 npm test                                   # manifest + verification tests (no chain needed)
 PORT=4021 OWNER_KEY=.secrets/owner.export SPONSOR_KEY=.secrets/sponsor.export npx tsx src/demo/server.ts
 npx tsx src/cli.ts inspect http://localhost:4021/mcp
-npx tsx src/cli.ts publish http://localhost:4021/mcp --key .secrets/owner.export \
+npx tsx src/cli.ts prove-identity --agent <badge-or-id> --seed .secrets/seed.txt --identity .secrets/identity.json \
+  --out owner-identity-proof.json            # after the first publish has registered the agent
+npx tsx src/cli.ts publish http://localhost:4021/mcp --key .secrets/owner.export --identity-proof owner-identity-proof.json \
   --card-dir cards --card-base-url https://raw.githubusercontent.com/<you>/<repo>/main/cards/ --name "Ledgerline research tools" --paid
 npx tsx src/cli.ts verify http://localhost:4021/mcp --agent <badge-or-id>
 npx tsx src/cli.ts dashboard http://localhost:4021/mcp --agent <badge-or-id> --demo-admin http://localhost:4021
@@ -163,6 +179,10 @@ Simulate the rug pull: `curl -X POST "http://localhost:4021/admin/evil?on=1"`.
 
 - **Registry is already live on mainnet** (CIS-8004 `<10082,0>`, 5,820 agents on Dec 6, 2026). Moving is a config
   change in [src/config.ts](src/config.ts): mainnet contract, gRPC host, CAIP-2 network.
+- **Owners prove identity from their own wallet:** the proof format is the standard Web3 ID verifiable presentation
+  that Concordium wallets produce for a verifier's request, so the `prove-identity` step (here from a seed file)
+  becomes "approve this request in your wallet". Mainnet verifiers would accept only real identity providers, not
+  testnet ones; the provider is already checked and shown ([src/identity.ts:102](src/identity.ts#L102)).
 - **Owners need a real Concordium ID** (one-time, via an identity provider) and CCD for 2 transactions per tool
   release (setAgentURI + setMetadata) plus one `register`. Measured on testnet: 252.98 CCD over 13 registry
   transactions (3 of them rejected while debugging) ≈ 19.5 CCD each, about $0.04 at $0.00205/CCD.

@@ -72,7 +72,9 @@ if (cmd === "request") {
     const publicKey = w.getAccountPublicKey(IDP_INDEX, 0, credNumber).toString("hex");
     const attributeRandomness: Record<string, string> = {};
     for (const k of Object.keys(sdk.AttributesKeys).filter((k) => isNaN(Number(k))))
-      attributeRandomness[k] = w.getAttributeCommitmentRandomness(IDP_INDEX, 0, credNumber, k as any).toString("hex");
+      // Derive from the attribute's index, as Concordium wallets do (accounts made before Dec 7 used the name;
+      // src/identity.ts handles both when proving).
+      attributeRandomness[k] = w.getAttributeCommitmentRandomness(IDP_INDEX, 0, credNumber, (sdk.AttributesKeys as any)[k]).toString("hex");
     const tx = sdk.createCredentialPayloadNoSeed(
       {
         revealedAttributes: [],

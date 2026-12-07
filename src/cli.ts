@@ -11,6 +11,7 @@ import { verifyServer } from "./verify.js";
 import { runProxy, defaultLogFile } from "./proxy.js";
 import { NETWORK } from "./config.js";
 import { startDashboard } from "./dashboard.js";
+import { proveOwnerIdentity } from "./identity.js";
 
 async function listTools(url: string): Promise<ToolDef[]> {
   const c = new Client({ name: "undersigned-cli", version: "0.1.0" });
@@ -41,6 +42,7 @@ program
   .option("--name <name>", "server name", "MCP server")
   .option("--description <text>", "server description", "MCP tool server")
   .option("--paid", "server has paid tools (x402)", false)
+  .option("--identity-proof <file>", "owner's Concordium ID proof from `undersigned prove-identity`, embedded in the card")
   .description("Sign off your server's current tools on chain (registers the server if needed)")
   .action(async (server, o) => {
     const reg = new Registry();
@@ -57,7 +59,8 @@ program
       fs.writeFileSync(path.join(o.cardDir, file), bytes);
       return { url: base + file, hash: sha256Hex(bytes), file };
     };
-    const common = { name: o.name, description: o.description, version: "1.0.0", mcpEndpoint: server, owner: owner.address.address, manifest, definitions: liveTools, paid: !!o.paid };
+    const identityProof = o.identityProof ? JSON.parse(fs.readFileSync(o.identityProof, "utf8")) : undefined;
+    const common = { name: o.name, description: o.description, version: "1.0.0", mcpEndpoint: server, owner: owner.address.address, manifest, definitions: liveTools, paid: !!o.paid, identityProof };
 
     let tokenId: bigint;
     if (!o.agent) {
@@ -90,13 +93,44 @@ program
   });
 
 program
+  .command("prove-identity")
+  .requiredOption("--agent <id>", "registry agent (badge or token id) the proof is bound to")
+  .requiredOption("--seed <file>", "file with the owner wallet's seed phrase")
+  .requiredOption("--identity <file>", "identity object issued by the identity provider (JSON)")
+  .option("--ip <n>", "identity provider index", "0")
+  .option("--identity-index <n>", "identity index in the wallet", "0")
+  .option("--cred <n>", "credential number of the owner account", "0")
+  .requiredOption("--out <file>", "where to write the proof")
+  .description("Make the owner's zero-knowledge Concordium ID proof (18+, valid ID, lives in the EEA; reveals nothing else)")
+  .action(async (o) => {
+    const reg = new Registry();
+    const tokenId = reg.parseAgentRef(o.agent);
+    const a = await reg.agentOf(tokenId);
+    if (!a) throw new Error(`agent ${tokenId} not found`);
+    const { presentation, check } = await proveOwnerIdentity({
+      seedPhrase: fs.readFileSync(o.seed, "utf8").trim(),
+      identity: JSON.parse(fs.readFileSync(o.identity, "utf8")),
+      ipIndex: Number(o.ip),
+      identityIndex: Number(o.identityIndex),
+      credNumber: Number(o.cred),
+      tokenId,
+      owner: a.owner,
+      client: reg.client,
+    });
+    fs.writeFileSync(o.out, JSON.stringify(presentation, null, 2) + "\n");
+    console.error(`proof for agent ${tokenId} (owner ${a.owner}) verified against the chain → ${o.out}`);
+    out(check);
+  });
+
+program
   .command("verify")
   .argument("<server>", "MCP endpoint URL")
   .requiredOption("--agent <id>", "registry agent (badge or token id)")
+  .option("--allow-anonymous-owner", "accept an owner who has not proven their identity", false)
   .description("Check a live server against what its owner signed off on chain")
   .action(async (server, o) => {
     const reg = new Registry();
-    const v = await verifyServer(reg, reg.parseAgentRef(o.agent), await listTools(server));
+    const v = await verifyServer(reg, reg.parseAgentRef(o.agent), await listTools(server), { requireIdentity: !o.allowAnonymousOwner });
     out(v);
     process.exitCode = v.ok && v.tools.every((t) => t.status === "signed") ? 0 : 1;
   });
@@ -123,6 +157,7 @@ program
   .option("--log <file>", "hash-chained audit log", defaultLogFile())
   .option("--dashboard <port>", "serve the local dashboard on 127.0.0.1:<port> (0 = off)", "4410")
   .option("--demo-admin <url>", "demo server base URL, to show the demo toggles in the dashboard")
+  .option("--allow-anonymous-owner", "accept servers whose owner has not proven their identity", false)
   .description("Run as a stdio MCP server for Claude/Cursor that only exposes signed-off tools")
   .action(async (server, o) =>
     runProxy({
@@ -134,6 +169,7 @@ program
       logFile: o.log,
       dashboardPort: Number(o.dashboard) || undefined,
       demoAdmin: o.demoAdmin,
+      requireIdentity: !o.allowAnonymousOwner,
     }),
   );
 
@@ -144,6 +180,7 @@ program
   .option("--port <port>", "port on 127.0.0.1", "4410")
   .option("--log <file>", "audit log written by the proxy", defaultLogFile())
   .option("--demo-admin <url>", "demo server base URL, to show the demo toggles")
+  .option("--allow-anonymous-owner", "accept an owner who has not proven their identity", false)
   .description("Open the dashboard on its own (without the stdio proxy): live trust check + the proxy's audit log")
   .action(async (server, o) => {
     const reg = new Registry();
@@ -155,7 +192,7 @@ program
       upstream: server,
       auditFile: o.log,
       demoAdmin: o.demoAdmin,
-      check: async () => verifyServer(reg, tokenId, (await c.listTools()).tools as ToolDef[]),
+      check: async () => verifyServer(reg, tokenId, (await c.listTools()).tools as ToolDef[], { requireIdentity: !o.allowAnonymousOwner }),
     });
   });
 

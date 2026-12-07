@@ -2,6 +2,7 @@
 // Verified by Concordium badge extension and the Undersigned tool manifest.
 import { NETWORK } from "./config.js";
 import { toolHash, type Manifest, type ToolDef } from "./manifest.js";
+import { ID_POLICY } from "./identity.js";
 
 export const BADGE_EXT = "https://docs.concordium.com/a2a-extensions/concordium-badge/v1";
 export const TOOLS_EXT = "urn:undersigned:mcp-tools:v1";
@@ -19,6 +20,8 @@ export interface CardInput {
   tokenId?: bigint;
   badge?: string;
   paid?: boolean;
+  /** Owner's zero-knowledge Concordium ID proof (Web3 ID verifiable presentation), see src/identity.ts. */
+  identityProof?: unknown;
 }
 
 export function buildCard(c: CardInput) {
@@ -32,6 +35,15 @@ export function buildCard(c: CardInput) {
       params: {
         manifest: c.manifest,
         definitions: (c.definitions ?? []).map(({ name, title, description, inputSchema, outputSchema, annotations }) => ({ name, title, description, inputSchema, outputSchema, annotations })),
+        ...(c.identityProof
+          ? {
+              ownerIdentity: {
+                policy: ID_POLICY,
+                description: "Zero-knowledge Concordium ID proof from the owner account's credential: 18+, valid ID document, lives in the EEA. Nothing else revealed. Challenge = sha256(policy|network|registry|agent|owner).",
+                presentation: c.identityProof,
+              },
+            }
+          : {}),
       },
     },
   ];
@@ -88,4 +100,10 @@ export function definitionsFromCard(card: any, manifest: Manifest): Record<strin
   const out: Record<string, ToolDef> = {};
   for (const d of defs) if (d && typeof d.name === "string" && want.get(d.name) === toolHash(d)) out[d.name] = d;
   return out;
+}
+
+/** The owner's identity proof carried in the card, if any. */
+export function identityProofFromCard(card: any): unknown | undefined {
+  const ext = card?.capabilities?.extensions?.find?.((e: any) => e?.uri === TOOLS_EXT);
+  return ext?.params?.ownerIdentity?.presentation;
 }

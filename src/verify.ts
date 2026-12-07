@@ -1,7 +1,8 @@
 // The check every client runs before it lets a model see an MCP server's tools.
 import { Registry, type AgentRecord } from "./registry.js";
 import { buildManifest, diffTools, sha256Hex, type ToolDef, type ToolDiff, type Manifest } from "./manifest.js";
-import { manifestFromCard, definitionsFromCard } from "./card.js";
+import { manifestFromCard, definitionsFromCard, identityProofFromCard } from "./card.js";
+import { verifyOwnerIdentity, type IdentityCheck } from "./identity.js";
 
 export interface Verdict {
   ok: boolean; // server-level checks passed (tools are judged one by one in `tools`)
@@ -16,8 +17,15 @@ export interface Verdict {
   liveDefinitions: Record<string, ToolDef>;
   cardUrl?: string;
   cardName?: string;
+  /** The owner's zero-knowledge Concordium ID proof, checked against the chain (absent if the card has none). */
+  identity?: IdentityCheck;
   tools: ToolDiff[];
   checkedAt: string;
+}
+
+export interface VerifyOptions {
+  /** Refuse servers whose owner has not proven who they are with Concordium ID. */
+  requireIdentity?: boolean;
 }
 
 const MAX_CARD = 256 * 1024;
@@ -33,7 +41,7 @@ async function fetchCard(url: string): Promise<Uint8Array> {
   return b;
 }
 
-export async function verifyServer(reg: Registry, tokenId: bigint, liveTools: ToolDef[]): Promise<Verdict> {
+export async function verifyServer(reg: Registry, tokenId: bigint, liveTools: ToolDef[], opts: VerifyOptions = {}): Promise<Verdict> {
   const reasons: string[] = [];
   const live = buildManifest(liveTools);
   const v: Verdict = { ok: false, reasons, liveRoot: live.root, liveDefinitions: Object.fromEntries(liveTools.map((t) => [t.name, t])), tools: [], checkedAt: new Date().toISOString() };
@@ -63,6 +71,12 @@ export async function verifyServer(reg: Registry, tokenId: bigint, liveTools: To
         v.cardUrl = agent.agentUri;
         v.cardName = typeof card?.name === "string" ? card.name.slice(0, 128) : undefined;
         if (signed) v.signedDefinitions = definitionsFromCard(card, signed);
+        // The proof sits in the card whose bytes are pinned on chain; it is bound to this agent and owner.
+        const proof = identityProofFromCard(card);
+        if (proof) {
+          v.identity = await verifyOwnerIdentity(reg.client, proof, tokenId, agent.owner);
+          if (!v.identity.ok) reasons.push(`owner identity proof failed: ${v.identity.problems.join("; ")}`);
+        } else if (opts.requireIdentity) reasons.push("owner has not proven who they are with Concordium ID");
         if (!signed) reasons.push("Agent Card has no Undersigned tool manifest");
         else if (signed.root !== v.pinnedRoot) reasons.push("tool manifest in card differs from the root pinned on chain");
       }

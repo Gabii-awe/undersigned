@@ -27,6 +27,7 @@ export interface ProxyOptions {
   logFile: string;
   dashboardPort?: number; // local web dashboard (127.0.0.1); 0/undefined = off
   demoAdmin?: string; // demo server admin base URL, to show the demo toggles
+  requireIdentity?: boolean; // refuse servers whose owner has not proven who they are (Concordium ID)
 }
 
 const STATUS_TOOL = "undersigned_status";
@@ -59,6 +60,9 @@ function describeVerdict(v: Verdict) {
     badge: a?.badge,
     agentId: a?.tokenId?.toString(),
     status: a?.status,
+    ownerIdentity: v.identity
+      ? { proven: v.identity.ok, claims: v.identity.claims, identityProvider: v.identity.issuer, problems: v.identity.problems, revealed: "nothing (zero-knowledge)" }
+      : "not proven",
     pinnedRoot: v.pinnedRoot,
     liveRoot: v.liveRoot,
     tools: v.tools,
@@ -104,7 +108,7 @@ export async function runProxy(o: ProxyOptions) {
 
   async function check(): Promise<{ verdict: Verdict; upstreamTools: Tool[] }> {
     const { tools } = await raw.listTools();
-    const verdict = await verifyServer(reg, tokenId, tools as any);
+    const verdict = await verifyServer(reg, tokenId, tools as any, { requireIdentity: o.requireIdentity });
     lastVerdict = verdict;
     return { verdict, upstreamTools: tools as Tool[] };
   }
