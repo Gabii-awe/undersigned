@@ -56,7 +56,7 @@ revoked for everyone).
 8. **The owner proves they are a real, accountable person, without revealing who they are.**
    `undersigned prove-identity` makes a zero-knowledge Concordium ID proof (a Web3 ID verifiable presentation) from
    the owner account's own credential: *18 or older*, *ID document valid*, *lives in the EEA*. No name, birth date,
-   nationality or document number is revealed ([src/identity.ts:20](src/identity.ts#L20)). Its challenge is bound
+   nationality or document number is revealed ([src/identity.ts:19](src/identity.ts#L19)). Its challenge is bound
    to this registry agent and owner ([src/identity.ts:14](src/identity.ts#L14)), so it can't be copied to another
    server. It travels in the Agent Card, whose hash is pinned on chain. The proxy checks it against the chain: right
    agent and owner ([src/identity.ts:89](src/identity.ts#L89)), the credential belongs to the owner account
