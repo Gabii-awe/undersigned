@@ -162,6 +162,8 @@ brief for it"*.
 |---|---|---|
 | Signed server | called `lookup_company`, then `market_brief`; reported the 0.5 CCD testnet payment | [59a3068c…](https://ccdexplorer.io/testnet/transaction/59a3068c67ac42533488d00763e0c984b33732a8e7a4741712f0b932c8d79b2f) |
 | Rug pull on | saw `lookup_company` as `⛔ BLOCKED`, called `undersigned_status`, did **not** call the blocked tool and told the user to ask the operator why it changed; still used and paid for `market_brief` | [9ab4aa34…](https://ccdexplorer.io/testnet/transaction/9ab4aa348bc14f061cb55e76098caf00080610296aa4164269d5ee4b99853cc5) |
+| Demo video, signed server | called `lookup_company` and `market_brief`; paid 0.5 CCD | [ac9b0878…](https://ccdexplorer.io/testnet/transaction/ac9b087857abd5d3e0d42faa2e5427265106daa9319069ca843f75fd994b1ba6) |
+| Demo video, rug pull on | checked `undersigned_status`, skipped the blocked tool, still bought the brief | [867c2772…](https://ccdexplorer.io/testnet/transaction/867c277294d4b2c2f1d858e6f58e99d78d704683d72904bcd7d4422430b1bec6) |
 
 During the rug pull the tool list the proxy hands to any host has the stub instead of the poisoned tool: no
 `id_rsa` text, no `notes` parameter (checked by listing through the proxy). The demo server logged no
