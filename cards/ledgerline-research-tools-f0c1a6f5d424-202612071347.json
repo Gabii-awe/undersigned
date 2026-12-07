@@ -1,0 +1,226 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Ledgerline research tools",
+  "description": "Company lookups and paid market briefs. Tools signed off on Concordium with Undersigned.",
+  "url": "https://raw.githubusercontent.com/Gabii-awe/undersigned/main/cards/ledgerline-research-tools-f0c1a6f5d424-202612071347.json",
+  "version": "1.0.0",
+  "services": [
+    {
+      "name": "MCP",
+      "endpoint": "http://localhost:4021/mcp",
+      "version": "2025-06-18"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "lookup_company",
+      "name": "lookup_company",
+      "description": "MCP tool, definition sha256 09cd8e9056690c28453f8817b8db7613faffb351120efb605901c5e9de008de9",
+      "tags": [
+        "mcp-tool"
+      ]
+    },
+    {
+      "id": "market_brief",
+      "name": "market_brief",
+      "description": "MCP tool, definition sha256 b66c849dd69214c60c5b8bf28559f0f58bbd1d1e7cdbe85a77d18a34ca61312a",
+      "tags": [
+        "mcp-tool"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9Up4XMroUsbk6ZrPJu",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7"
+          },
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9Up4XMroUsbk6ZrPJu",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      },
+      {
+        "uri": "urn:undersigned:mcp-tools:v1",
+        "description": "Every MCP tool definition this owner signed off on, with its SHA-256. Root is pinned on chain in CIS-8004 metadata key 'undersigned.tools'.",
+        "required": true,
+        "params": {
+          "manifest": {
+            "version": 1,
+            "root": "f0c1a6f5d424debde4db058d2886425bd10d8182aa032285ec33c46d9c578e09",
+            "tools": [
+              {
+                "name": "lookup_company",
+                "sha256": "09cd8e9056690c28453f8817b8db7613faffb351120efb605901c5e9de008de9"
+              },
+              {
+                "name": "market_brief",
+                "sha256": "b66c849dd69214c60c5b8bf28559f0f58bbd1d1e7cdbe85a77d18a34ca61312a"
+              }
+            ]
+          },
+          "definitions": [
+            {
+              "name": "lookup_company",
+              "title": "Look up a company",
+              "description": "Returns the legal name, country, sector and LEI (if known) of a company by short name.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "company": {
+                    "type": "string",
+                    "description": "Short name, e.g. 'maersk'"
+                  }
+                },
+                "required": [
+                  "company"
+                ],
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            },
+            {
+              "name": "market_brief",
+              "title": "Market brief",
+              "description": "A short market brief for a company. Costs 0.5 CCD, paid with x402 on Concordium (no fees for the caller).",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "company": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "company"
+                ],
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            }
+          ],
+          "ownerIdentity": {
+            "policy": "undersigned-identity-v1",
+            "description": "Zero-knowledge Concordium ID proof from the owner account's credential: 18+, valid ID document, lives in the EEA. Nothing else revealed. Challenge = sha256(policy|network|registry|agent|owner).",
+            "presentation": {
+              "presentationContext": "c2728e4bec2d7f4ddffabcc7010a36a071315d3da639681b284f2858eb29ca76",
+              "proof": {
+                "created": "2026-12-07T13:47:08.124Z",
+                "proofValue": [],
+                "type": "ConcordiumWeakLinkingProofV1"
+              },
+              "type": "VerifiablePresentation",
+              "verifiableCredential": [
+                {
+                  "credentialSubject": {
+                    "id": "did:ccd:testnet:cred:84dc12ebc84970b91fe41f95af443e1657a677a4749fb9b354685fdbd1387a65ae8588723aaa0ead0f95b2a4d2ff8250",
+                    "proof": {
+                      "created": "2026-12-07T13:47:08.124Z",
+                      "proofValue": [
+                        {
+                          "proof": "9017b2250bc843be95e32d9be7080fdf916743881ba1248e686f819b6903774de187549b57a2ecd8919e676afc50266aa8ad9d3ce733bba2cbbcb95d23481f94148a951d16df314cfd1b8ac9598a37bbf09871f42e012e575a3c285ac29f6f3a8bd8e01229d319195dd7b8cbf3fc20d39d29ab174f5b145a3b1182784421b197d49b9241f1d92fa898f355f86547ad44b9b45e36c2eb87c242755fc6b51532d659d497dc77b5769f451606a96b956c5112772c0d54cdd731091ae4a9d970218b2186fa3deb754c0b756e24f7d43cfa885b3d837caaef8914c0bcd90308bcf89b2ecdd4fe47e579ded197b822ccca5b099190b540da2bf025d70204bb466e0b88738b5a02097376782f41d2eafa72ba25952cb3d47311d8b44bc318da49711a490000000791cc48fd31b45b9422ca983a0fc9b2da1ecc2240b52734f04144dcce16de4b46f60cba33f6fd6494262bd4caaecd5bc08f7acfc861fa50c6c5b626294cd221ce5830316558416df2697e5f7e35a6d32a1294ec592b8fb3b9f2b132f69142028092151a6208f7c7ed8e0a59d286fa3f70e249e8d9449c653c54762f2f35ffb52a5b4035b5eb5ba4ccaf753ea3f09c9ebe925e17b2225ded4addff2af39417607ad20085068d7882085ed4067597c06c037eb3a4a24a5e23b9967791a927f1265d99c60e0c6cacf41c5dffd88a1fd58064b4b61a1224473bc04052332884a777cefc099045d6a9c00da368620de65ba2c8847e6151f22ebcc67b87acacf8d2952410112715a6d40042a999bcd58e4d4d648a0e855e8e23701f7b87f323dd810a779511f54bc19ba3202bd1b62f1b8a1b30370d41bffcf157ca9beca10387039c0bcdef977daa318a446211b14053f895fb979066e5160399586889f043250206ecf1dcc850daa320981091208ec029f72d9a60b8e77c9c3fbae95bc06ab5a95bbeac91297e1a4db23fb0babaf0e0c1a559143708d192b5a92bd405bb8b03a58ec0c445939b21d2f647c9798dcbf1f7f522b860818e2d2ba5895c332b80abb1a163879d0f19325ac6e7034c8e1102dae39117fcae0c5bd76d3cda8c9dfe9d3af9e4a4bad12206222c03c4f735aa0f209ec36c6b463f33a65e19e51a1f4623cbc7198a47c02be30cc8211036a5d965e0d3e583ca477b335ae7ef6788fd6e0eccf57bcd1a4c9bffab0834fa9ff119255902caf687356ff444c0f1f5197c4201e9bee396a078d94070eb7e9505191f5d9a6c4e24bd4530816ff51a70acf3679d88ce2d6b5eb200272d26eb8375f7953acefd75aca896517fbcd1318fafc3c8487b2edcaab7e59b924d92bede936578da403966a605da12565d0defb71dd69a447024d34f16dc4104a2a384c42f668ff396799dc88063fdfd18320dad81e1a4377dd3695c0a1bf18cd635ccc09f65a35b09594372ab817bf8beb8763cd297a9f8c6c40d",
+                          "type": "AttributeInRange"
+                        },
+                        {
+                          "proof": "b73412f437f5a36611f6ae494cbec53c7d7fb7fd8cfdb156a0af0785e4e04d551bd8dd0f47cfec6fbb39b27ef1644ef4b84547b9999df5dc0d3ac3cfa2dc27951bbb94c4c0494424fb87cf90cecfb3d42e5d41cd4db450ff8956d534d61d7ee084830e5fc6e348aa0bee0d15e19246962b6a4542baee102f0f7c376c9607c9188c72c75cedd78a959308329fb451875484ed78ee81cd8901c5a528b4dbacdbc1a39eea5bb04a666d2b14636291e7001826f1ae00ea8b563e2e91d0984d878f3c4c4eead6da2d241c1472a1e655c62584e4564091c4bad01e29090c3d1ab2c8b2465ae8e4b21c2bb1cb3a21b772190bc53ed2e7d4b0dbedad09212e82045709133600d7ad987748697959344db121c57b5a0d356be239c02bdd0c6cb1f5a18e0d00000007990c018c0bdb9e651dbe67aed9a1bcafa35394478baef007557f2febc130b69d69fdb44d7297d68b9c8cb4c424e7c64687eae0770b25b6a3983061728f858d553d4a3e901c8822a9e7411de6ba9b6e69a9df9e9dbb3ef297cdb793c5f80785898df744f506d18a1547c02e4be9dfd573238e41c1e3f95758b4c7d4a55bcc509656c59690c02d0a35b1bef2c70af5169383ea0f0353c4caef76793d3b487fe745cbb6b89bcc9a9ee84f98bc73af0b3034dc9430908f978b2cd5bef167559c4cbd823ef0904f89e21f08c25f67e1111fd86850a0702c727ed9df26612d2c8f13ce07adcfc006df1b3b7ef82d4a4d99409fab7db4483bc3669f7979b0d36ed45496de0caa33890bebc3826b0eb2cc3328098db8ce79e1d9fcda1222db8d0bb97fe0ab38e69127cbff0d7c6e1007c38d3868180005ef7d9e6f5c2c111fb02c20638954d56194400cd09b954370982897ed0ba1b2bf17b295dfe7c5f9fb084eba10f06bfdd4ef5a2abc96294dbaa598646df892d9c3dd5ff15295dd3d0abb8a8f5c05b25965d76c627b5052196565f978ecaf169a48f883c906557319fc7f5f46d6e06cce0e4016aca844133f1e936c0d26eaa2b5a290b242cc6d5c56620673041bcd761e7cd461bdab293c7095cad73356d864fb95fd4750b6119446343b82d28c1596feec9070e9488b1e4927a1e2c7009f93d6bb542e1150c114092805f75e766488591e77646d4b961ef726d1add8c782a685246545d6e0e6899b7539c427044e4ba40c5991d47e938599cb21bc4d6f2aad66c737b6e98a58fab54d2373878be9972f0ea08b31f7fa1bf782d5f324a5ffa1cd3a4c0e6c2ae2d60a7a693687a5195d9dd6fca944680a6a1628209df5b0edaf4094e40f79319705281c9d6f485644f05c5423e741c77a343073b0d876f780a9911ffa36fd927871fb761921b531576cfc452b8364169fa4cd8c66c3f11cb407b16c761b0de87938bd3a826608f348279c5c9b46301aefe2639467d87b58c8628c0343497b4c668e8fd7f7d8286664",
+                          "type": "AttributeInRange"
+                        },
+                        {
+                          "proof": "8cef8a50924658b258e78f5ac4d8ad4064df41d967392c8cafb00f17bf110ff5433c6f15fa1bc5b536aab6778ec46a5bac33febe0fa13f142974f2da0596fa29b05f7da35ac36ec7294e4ebc7ca17a291ac25b3ea390680cbc3d1d92fd702d1e8fb3f333fb412dffe650dee2a38ad29ead9b0fbbda6a69a4cdae53d4e9c30525f1348a6e11d264ae4e7b0172582793fba5914634cda2e23121765a85cb1f08a39efd17a8fceaae68054460f9e91e50d2eec56f22dfd475db5019964ff25034986c999cdd063a725197d96e96eca7d715891aaee1bd865ecef9cca901168ef78055cb08ed1e266fb5d53a8181caf776b52a944a4562b2474b0a2a6e240845fa0149180df5467446154859aefa88e1ba20428480c5e62ab345e583934331ccff3700000005b190ce38d50b751a9ea7bedbe662774e311cf730da476aac0f0d4b446f3edda6238e0e39c26255b9f5f7aed739325a13aa899043264fd2c16cd7640769fee16a7bade46ae5619fb35f74551f4cd20725dc85a1617fcd1dc1b625a80652b1b7698a00ddb3534887b48efecfcf7dbd78a70630ed9816a7352fcb93a76245273c87c521ea19bf0f6ad230fb576799dbb3d0adbb23542f70f5c4cf7179f6efd9156f4d82ae0876ede46484740fd98bcde88e8279fa36068545153aa787392d7b55aba105b3ecaee522a6cc4279a3c6846f95473244b2fd84fe791f5eac950d9d34b4cf950bdd791d69ecdc4cca9a1514ceaa977be83a649265d0f13e3e4ce8b1fba8a44461364923f4c00741b9ad0e974a5e3732a8eeb7a4f04086e3a2b6f9a7116389c6f224998394e1e3bc8fafd07d3543bd222ffd5e9ad2e15cd62381a9cb10a79cca5c3f11f962086e850387075e9b85b8e8a3fed55a74c45d21f26379c81a4a50bc37c4796d40f2502b393fc4255b685562a9f617411a3b9f8a45bb3e350095915863b0e598830a1b2c759cf95a1120e4dd1f7a62a67621d2238ad9ac17830d4a378250583ca4e42c98e2e376a6b6c6a7cfa92411ec138a9eece0404f1effe0dc72f54fc03782736fb4ef51afc61cce424baa43db0eedeec4726a87ec7caf514a2a1752e89cbbf71bb381743c5c3c821eaf1f5afdcaaf91414249b3997d021e0d3a11fe806ca77152779b55497d1132c9ea21e50ded430b981b504c91162a47",
+                          "type": "AttributeInSet"
+                        }
+                      ],
+                      "type": "ConcordiumZKProofV3"
+                    },
+                    "statement": [
+                      {
+                        "attributeTag": "dob",
+                        "lower": "18000101",
+                        "type": "AttributeInRange",
+                        "upper": "20081208"
+                      },
+                      {
+                        "attributeTag": "idDocExpiresAt",
+                        "lower": "20261207",
+                        "type": "AttributeInRange",
+                        "upper": "99990101"
+                      },
+                      {
+                        "attributeTag": "countryOfResidence",
+                        "set": [
+                          "AT",
+                          "BE",
+                          "BG",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DK",
+                          "EE",
+                          "ES",
+                          "FI",
+                          "FR",
+                          "GR",
+                          "HR",
+                          "HU",
+                          "IE",
+                          "IS",
+                          "IT",
+                          "LI",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "MT",
+                          "NL",
+                          "NO",
+                          "PL",
+                          "PT",
+                          "RO",
+                          "SE",
+                          "SI",
+                          "SK"
+                        ],
+                        "type": "AttributeInSet"
+                      }
+                    ]
+                  },
+                  "issuer": "did:ccd:testnet:idp:0",
+                  "type": [
+                    "VerifiableCredential",
+                    "ConcordiumVerifiableCredential"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "registrations": [
+    {
+      "agentId": 1841,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
