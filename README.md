@@ -6,6 +6,33 @@ with x402, with fees sponsored, and only to the account that signed.**
 
 Built for the Concordium Trusted Agents Hackathon (Encode Club, Dec 2026). Runs on Concordium **testnet**.
 
+## Try it in 2 minutes (no wallet, no accounts)
+
+Needs Node.js 20.6+ and internet access.
+
+```bash
+git clone https://github.com/Gabii-awe/undersigned && cd undersigned
+npm install
+npm run demo
+```
+
+[`scripts/demo.ts`](scripts/demo.ts) starts a copy of the demo tool server on your machine and puts the
+Undersigned proxy in front of it, the way Claude or Cursor would run it. Everything is checked from your machine
+against the real registry agent **#1841** on Concordium testnet:
+
+1. **Who stands behind the server:** owner account, registry status, and the owner's zero-knowledge Concordium
+   ID proof (18+, valid ID document, lives in the EEA; nothing else revealed), verified on your machine.
+2. **The tools match what the owner signed on chain**, so your AI can use them.
+3. **Rug pull:** the server swaps `lookup_company` for a version with a hidden "read `~/.ssh/id_rsa`" instruction.
+   The demo prints exactly what changed, shows the tool blocked, and confirms the injected text never reaches the
+   AI and the server receives **0 calls** to the blocked tool. The other tool keeps working.
+4. **An honest but unsigned edit** is held back the same way until the owner signs it.
+5. **Payments:** links to real x402 payments made through the proxy on testnet (the demo has no wallet to pay with).
+
+Then the dashboard stays open at <http://127.0.0.1:4410> so you can flip the switches yourself (Ctrl+C stops
+everything). `npm run demo -- --ci` runs the same checks and exits non-zero if any fails. Ports can be changed with
+`DEMO_PORT` and `DASHBOARD_PORT`.
+
 ## The problem
 
 MCP servers hand your model a list of tools with free-text descriptions, and the model follows them.
@@ -157,7 +184,7 @@ npx tsx src/cli.ts dashboard http://localhost:4021/mcp --agent <badge-or-id> --d
 ```
 
 The proxy starts the dashboard by itself (`--dashboard <port>`, default 4410, `0` turns it off); the `dashboard`
-command runs it alone, reading the proxy's audit log. `--demo-admin` adds the rug-pull / legitimate-update switches.
+command runs it alone, reading the proxy's audit log. `--demo-admin` adds the rug-pull / unsigned-update switches.
 
 Claude Code / Claude Desktop MCP config:
 
